@@ -6,7 +6,8 @@
     <title>Siaga Magma</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -28,6 +29,7 @@
             <button type="button" id="retryFetchBtn" class="stale-strip__btn">Muat Ulang</button>
         </div>
 
+        <div class="hero-screen">
         <!-- Navigasi Atas Minimalis (Sesuai Referensi) -->
         <header class="minimal-nav">
             <div class="nav-left">
@@ -82,6 +84,125 @@
         <div class="corner-status" aria-hidden="true">
             <span id="cornerNearestText">Terdekat: -</span>
         </div>
+        </div>
+
+        <!-- Ringkasan status yang dapat dipindai -->
+        <section class="status-band" aria-label="Ringkasan status terkini">
+            <div class="status-band__intro">
+                <span class="section-kicker">Situasi saat ini</span>
+                <strong id="bandVolcanoName">Gunung Merapi</strong>
+            </div>
+            <div class="status-band__metrics">
+                <div class="status-metric">
+                    <span>Status</span>
+                    <strong id="bandStatusLevel">Level III · Siaga</strong>
+                </div>
+                <div class="status-metric">
+                    <span>Radius bahaya</span>
+                    <strong id="bandRadius">-</strong>
+                </div>
+                <div class="status-metric">
+                    <span>Arah angin</span>
+                    <strong id="bandWind">-</strong>
+                </div>
+                <div class="status-metric">
+                    <span>Pembaruan</span>
+                    <strong id="bandUpdated">-</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- Lokasi, zona, dan rute -->
+        <section class="zone-section" id="zonaAnda">
+            <header class="section-heading">
+                <div>
+                    <span class="section-kicker">Posisi Anda</span>
+                    <h2>Apakah Anda berada di zona aman?</h2>
+                </div>
+                <button type="button" class="section-action" data-open-drawer="lokasi">Ubah lokasi</button>
+            </header>
+
+            <div class="zone-layout">
+                <div class="zone-map" aria-label="Peta lokasi gunung, Pos PGA, dan lokasi pengguna">
+                    <div id="zoneLeafletMap"></div>
+                    <div class="map-legend">
+                        <span><i class="map-legend__dot map-legend__dot--volcano"></i>Puncak</span>
+                        <span><i class="map-legend__dot map-legend__dot--pga"></i>Pos PGA</span>
+                        <span><i class="map-legend__dot map-legend__dot--user"></i>Lokasi Anda</span>
+                    </div>
+                </div>
+
+                <aside class="zone-summary">
+                    <span id="zoneStatusPill" class="zone-status">Memeriksa zona</span>
+                    <p id="zoneSummaryText">-</p>
+                    <dl class="zone-facts">
+                        <div>
+                            <dt>Ke puncak</dt>
+                            <dd id="zoneSummitDistance">-</dd>
+                        </div>
+                        <div>
+                            <dt>Ke Pos PGA</dt>
+                            <dd id="zonePgaDistance">-</dd>
+                        </div>
+                        <div>
+                            <dt>Radius bahaya</dt>
+                            <dd id="zoneRadius">-</dd>
+                        </div>
+                    </dl>
+                    <a id="sectionMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="route-link">Lihat arah ke Pos PGA <span aria-hidden="true">↗</span></a>
+                </aside>
+            </div>
+        </section>
+
+        <!-- Tindakan level aktif -->
+        <section class="actions-section">
+            <header class="section-heading section-heading--compact">
+                <div>
+                    <span class="section-kicker">Tindakan sekarang</span>
+                    <h2 id="actionsHeading">Hal yang perlu dilakukan</h2>
+                </div>
+                <button type="button" class="section-action section-action--dark" data-open-drawer="panduan">Buka panduan lengkap</button>
+            </header>
+            <div class="action-list" id="activeActionList"></div>
+        </section>
+
+        <!-- Tren dan persiapan -->
+        <section class="history-kit-section">
+            <article class="history-panel">
+                <header class="section-heading section-heading--compact">
+                    <div>
+                        <span class="section-kicker">Perjalanan status</span>
+                        <h2>Perubahan terakhir</h2>
+                    </div>
+                    <button type="button" class="text-action" data-open-drawer="tren">Lihat tren</button>
+                </header>
+                <div id="sectionHistoryList" class="history-list"></div>
+            </article>
+
+            <article class="kit-panel">
+                <header class="section-heading section-heading--compact">
+                    <div>
+                        <span class="section-kicker">Tas siaga</span>
+                        <h2>Siapkan sebelum berangkat</h2>
+                    </div>
+                    <strong id="sectionChecklistScore">0/6</strong>
+                </header>
+                <ul id="sectionEmergencyChecklist" class="section-kit-list"></ul>
+            </article>
+        </section>
+
+        <!-- Kontak darurat -->
+        <footer class="contact-band">
+            <div>
+                <span class="section-kicker section-kicker--light">Saluran resmi</span>
+                <h2 id="contactPgaName">Pos Pengamatan Gunung Api</h2>
+            </div>
+            <div class="contact-copy">
+                <span>Kontak / radio</span>
+                <strong id="contactPgaPhone">-</strong>
+            </div>
+            <a id="contactMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="contact-route">Buka rute</a>
+        </footer>
 
         <!-- Drawer / Panel Informasi Minimalis (Muncul hanya saat diklik) -->
         <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
@@ -293,6 +414,7 @@
         </section>
     </main>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="js/data.js"></script>
     <script src="js/app.js"></script>
 </body>

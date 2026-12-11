@@ -21,7 +21,9 @@
         usingCachedFallback: false,
         lastSyncedAt: null,
         activeDrawerTab: "lokasi",
-        eruptingImageReady: false
+        eruptingImageReady: false,
+        zoneMap: null,
+        zoneLayers: null
     };
 
     const el = {
@@ -45,6 +47,35 @@
         heroSafetyText: document.getElementById("heroSafetyText"),
         volcanoUpdatedAt: document.getElementById("volcanoUpdatedAt"),
         cornerNearestText: document.getElementById("cornerNearestText"),
+
+        bandVolcanoName: document.getElementById("bandVolcanoName"),
+        bandStatusLevel: document.getElementById("bandStatusLevel"),
+        bandRadius: document.getElementById("bandRadius"),
+        bandWind: document.getElementById("bandWind"),
+        bandUpdated: document.getElementById("bandUpdated"),
+        zoneLeafletMap: document.getElementById("zoneLeafletMap"),
+        mapVolcanoName: document.getElementById("mapVolcanoName"),
+        mapPgaName: document.getElementById("mapPgaName"),
+        mapUserName: document.getElementById("mapUserName"),
+        mapWind: document.getElementById("mapWind"),
+        radarVolcanoName: document.getElementById("radarVolcanoName"),
+        radarPgaName: document.getElementById("radarPgaName"),
+        radarUserName: document.getElementById("radarUserName"),
+        radarWind: document.getElementById("radarWind"),
+        zoneStatusPill: document.getElementById("zoneStatusPill"),
+        zoneSummaryText: document.getElementById("zoneSummaryText"),
+        zoneSummitDistance: document.getElementById("zoneSummitDistance"),
+        zonePgaDistance: document.getElementById("zonePgaDistance"),
+        zoneRadius: document.getElementById("zoneRadius"),
+        sectionMapsLink: document.getElementById("sectionMapsLink"),
+        actionsHeading: document.getElementById("actionsHeading"),
+        activeActionList: document.getElementById("activeActionList"),
+        sectionHistoryList: document.getElementById("sectionHistoryList"),
+        sectionChecklistScore: document.getElementById("sectionChecklistScore"),
+        sectionEmergencyChecklist: document.getElementById("sectionEmergencyChecklist"),
+        contactPgaName: document.getElementById("contactPgaName"),
+        contactPgaPhone: document.getElementById("contactPgaPhone"),
+        contactMapsLink: document.getElementById("contactMapsLink"),
 
         drawerBackdrop: document.getElementById("drawerBackdrop"),
         infoDrawer: document.getElementById("infoDrawer"),
@@ -1173,6 +1204,179 @@
         });
 
         el.checklistScore.textContent = `${count}/${items.length}`;
+        renderSectionContent();
+    }
+
+    function renderZoneLeafletMap(volcano, origin) {
+        if (!el.zoneLeafletMap || typeof window.L === "undefined") return;
+
+        const volcanoPoint = [volcano.lat, volcano.lon];
+        const pgaPoint = [volcano.pga.lat, volcano.pga.lon];
+        const userPoint = [origin.lat, origin.lon];
+
+        if (!state.zoneMap) {
+            state.zoneMap = window.L.map(el.zoneLeafletMap, {
+                zoomControl: true,
+                scrollWheelZoom: false,
+                attributionControl: true
+            });
+
+            window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: "&copy; OpenStreetMap"
+            }).addTo(state.zoneMap);
+        }
+
+        if (state.zoneLayers) state.zoneMap.removeLayer(state.zoneLayers);
+        state.zoneLayers = window.L.featureGroup().addTo(state.zoneMap);
+
+        const createMarker = (point, className, title, detail) => {
+            const icon = window.L.divIcon({
+                className: "",
+                html: `<div class="zone-marker ${className}" title="${title}"></div>`,
+                iconSize: [18, 18],
+                iconAnchor: [9, 9],
+                popupAnchor: [0, -12]
+            });
+            return window.L.marker(point, { icon }).bindPopup(`<strong>${title}</strong><br>${detail}`).addTo(state.zoneLayers);
+        };
+
+        createMarker(volcanoPoint, "zone-marker--volcano", volcano.name, `${volcano.elevationM.toLocaleString("id-ID")} mdpl`);
+        createMarker(pgaPoint, "zone-marker--pga", volcano.pga.name, volcano.pga.address);
+        createMarker(userPoint, "zone-marker--user", "Lokasi Anda", origin.name);
+
+        window.L.circle(volcanoPoint, {
+            radius: volcano.hazardRadiusKm * 1000,
+            color: "#D92D20",
+            weight: 3,
+            fillColor: "#D92D20",
+            fillOpacity: 0.10
+        }).addTo(state.zoneLayers);
+
+        window.L.circle(volcanoPoint, {
+            radius: volcano.hazardRadiusKm * 1000 * 2,
+            color: "#181713",
+            weight: 1,
+            dashArray: "7 7",
+            fill: false,
+            opacity: 0.38
+        }).addTo(state.zoneLayers);
+
+        window.L.polyline([userPoint, volcanoPoint, pgaPoint], {
+            color: "#181713",
+            weight: 2,
+            opacity: 0.72,
+            dashArray: "8 8"
+        }).addTo(state.zoneLayers);
+
+        setTimeout(() => {
+            if (!state.zoneMap) return;
+            state.zoneMap.invalidateSize();
+            try {
+                state.zoneMap.fitBounds(window.L.latLngBounds([
+                    volcanoPoint,
+                    pgaPoint,
+                    userPoint
+                ]).pad(0.18), {
+                    padding: [44, 44],
+                    maxZoom: 11
+                });
+            } catch (error) {
+                state.zoneMap.setView(volcanoPoint, 10);
+            }
+        }, 120);
+    }
+
+    function renderSectionContent() {
+        const volcano = getActiveVolcano();
+        const lvl = state.snapshot.levels[volcano.currentLevel];
+        const origin = state.userLocation || state.snapshot.residences[0];
+        const pga = volcano.pga;
+        const distPga = haversineKm(origin.lat, origin.lon, pga.lat, pga.lon);
+        const distSummit = haversineKm(origin.lat, origin.lon, volcano.lat, volcano.lon);
+        const inDanger = distSummit <= volcano.hazardRadiusKm;
+        const route = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lon}&destination=${pga.lat},${pga.lon}`;
+
+        el.bandVolcanoName.textContent = volcano.name;
+        el.bandStatusLevel.textContent = `Level ${lvl.roman} · ${lvl.name}`;
+        el.bandRadius.textContent = `${volcano.hazardRadiusKm} km`;
+        el.bandWind.textContent = volcano.windDirection;
+        el.bandUpdated.textContent = formatDateTimeId(volcano.updatedAt);
+        renderZoneLeafletMap(volcano, origin);
+
+        if (el.mapVolcanoName) el.mapVolcanoName.textContent = volcano.name.replace("Gunung ", "");
+        if (el.mapPgaName) el.mapPgaName.textContent = pga.name;
+        if (el.mapUserName) el.mapUserName.textContent = origin.name.split("(")[0].trim();
+        if (el.mapWind) el.mapWind.textContent = `Angin ${volcano.windDirection}`;
+        if (el.radarVolcanoName) el.radarVolcanoName.textContent = volcano.name.replace("Gunung ", "").toUpperCase();
+        if (el.radarPgaName) el.radarPgaName.textContent = pga.name.toUpperCase();
+        if (el.radarUserName) el.radarUserName.textContent = origin.name.split("(")[0].trim().toUpperCase();
+        if (el.radarWind) el.radarWind.textContent = volcano.windDirection;
+
+        el.zoneStatusPill.textContent = inDanger ? "Dalam zona bahaya" : "Di luar zona bahaya";
+        el.zoneStatusPill.className = `zone-status${inDanger ? " is-danger" : ""}`;
+        el.zoneSummaryText.textContent = inDanger
+            ? `Lokasi Anda masuk radius ${volcano.hazardRadiusKm} km. Ikuti arahan resmi dan segera arahkan diri ke jalur evakuasi terdekat.`
+            : `Lokasi Anda masih berada di luar radius ${volcano.hazardRadiusKm} km. Tetap pantau pembaruan status dan arah angin.`;
+        el.zoneSummitDistance.textContent = formatKm(distSummit);
+        el.zonePgaDistance.textContent = formatKm(distPga);
+        el.zoneRadius.textContent = `${volcano.hazardRadiusKm} km`;
+        el.sectionMapsLink.href = route;
+
+        el.actionsHeading.textContent = `${lvl.name}: tindakan prioritas`;
+        el.activeActionList.innerHTML = "";
+        const actions = lvl.actions.flatMap((phase) => phase.items).slice(0, 5);
+        actions.forEach((action, index) => {
+            const article = document.createElement("article");
+            article.className = "action-item";
+            article.innerHTML = `
+                <span class="action-item__number">${String(index + 1).padStart(2, "0")}</span>
+                <h3>${action.title}</h3>
+                <p>${action.text}</p>
+            `;
+            el.activeActionList.appendChild(article);
+        });
+
+        el.sectionHistoryList.innerHTML = "";
+        (volcano.history || []).slice(-5).reverse().forEach((item) => {
+            const itemLvl = state.snapshot.levels[item.level];
+            const row = document.createElement("div");
+            row.className = "history-row";
+            row.innerHTML = `
+                <time datetime="${item.date}">${formatShortDateId(item.date)}</time>
+                <span class="history-row__level">LV ${itemLvl.roman}</span>
+                <p>${item.note}</p>
+            `;
+            el.sectionHistoryList.appendChild(row);
+        });
+
+        const checkedMap = readChecklist();
+        let checkedCount = 0;
+        el.sectionEmergencyChecklist.innerHTML = "";
+        state.snapshot.emergencyKit.forEach((item) => {
+            const checked = Boolean(checkedMap[item.id]);
+            if (checked) checkedCount++;
+            const li = document.createElement("li");
+            li.innerHTML = `
+                <label>
+                    <input type="checkbox" ${checked ? "checked" : ""}>
+                    <span>${item.label}</span>
+                </label>
+            `;
+            li.querySelector("input").addEventListener("change", (event) => {
+                const updated = readChecklist();
+                updated[item.id] = event.target.checked;
+                saveChecklist(updated);
+                renderChecklist();
+                renderSectionContent();
+            });
+            el.sectionEmergencyChecklist.appendChild(li);
+        });
+        el.sectionChecklistScore.textContent = `${checkedCount}/${state.snapshot.emergencyKit.length}`;
+
+        el.contactPgaName.textContent = pga.name;
+        el.contactPgaPhone.textContent = pga.phone;
+        el.contactMapsLink.href = route;
     }
 
     function renderAll() {
@@ -1180,6 +1384,7 @@
         renderTrend();
         renderGuidance();
         renderChecklist();
+        renderSectionContent();
         if (!el.guidePosterModal.classList.contains("hidden")) {
             renderPoster();
         }
