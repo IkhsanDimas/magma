@@ -414,6 +414,58 @@
         </section>
     </main>
 
+    <!-- ========================================
+         PVMBG ATTRIBUTION FOOTER
+         REQUIRED BY MAGMA API HACKATHON 2026 RULES
+         ======================================== -->
+    <footer class="pvmbg-attribution-footer" role="contentinfo" style="background:linear-gradient(135deg,#2D1810 0%,#1a0f0a 100%);color:#f5f5f4;padding:2rem 1.5rem;margin-top:3rem;border-top:3px solid #B91C1C;">
+        <div style="max-width:1200px;margin:0 auto;">
+            <div style="display:flex;flex-wrap:wrap;gap:2rem;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+                <div style="flex:1;min-width:300px;">
+                    <div style="margin-bottom:0.75rem;">
+                        <strong style="color:#fbbf24;font-size:0.875rem;letter-spacing:0.05em;">SUMBER DATA</strong>
+                    </div>
+                    <div style="font-size:1.125rem;font-weight:600;margin-bottom:0.5rem;">
+                        MAGMA Indonesia, PVMBG
+                    </div>
+                    <div style="font-size:0.875rem;color:#d1d5db;">
+                        Pusat Vulkanologi dan Mitigasi Bencana Geologi
+                    </div>
+                </div>
+                <div style="flex:1;min-width:250px;">
+                    <div style="margin-bottom:0.75rem;">
+                        <strong style="color:#fbbf24;font-size:0.875rem;letter-spacing:0.05em;">TERAKHIR DIPERBARUI</strong>
+                    </div>
+                    <div style="font-size:1rem;font-weight:500;" id="lastUpdateTimestamp">
+                        <span style="font-family:'Courier New',monospace;">-</span>
+                    </div>
+                </div>
+            </div>
+            <div style="background:rgba(185,28,28,0.15);border:2px solid #B91C1C;border-radius:8px;padding:1.25rem;margin-bottom:1.5rem;">
+                <div style="display:flex;gap:0.75rem;align-items:flex-start;">
+                    <span style="font-size:1.5rem;line-height:1;flex-shrink:0;" aria-hidden="true">??</span>
+                    <div style="flex:1;">
+                        <strong style="display:block;margin-bottom:0.5rem;font-size:1rem;">DISCLAIMER:</strong>
+                        <p style="margin:0;line-height:1.6;font-size:0.9375rem;">
+                            Aplikasi ini <strong>BUKAN</strong> merupakan kanal peringatan resmi PVMBG. 
+                            Untuk informasi resmi dan terkini, kunjungi 
+                            <a href="https://magma.esdm.go.id" target="_blank" rel="noopener noreferrer" style="color:#fbbf24;text-decoration:underline;font-weight:600;">magma.esdm.go.id</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;padding-top:1.5rem;border-top:1px solid rgba(245,245,244,0.1);font-size:0.875rem;color:#9ca3af;">
+                <div>
+                    <strong style="color:#f5f5f4;">SIAGA MAGMA</strong> - Tim HADASAN
+                </div>
+                <div>
+                    MAGMA API Hackathon 2026
+                </div>
+            </div>
+        </div>
+    </footer>
+
+
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="js/data.js"></script>
     <script src="js/app.js"></script>
