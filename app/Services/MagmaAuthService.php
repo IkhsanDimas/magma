@@ -12,12 +12,12 @@ class MagmaAuthService
     private const TOKEN_CACHE_DURATION = 55 * 60; // 55 minutes (rule: 1 login per hour)
     
     private string $baseUrl;
-    private string $appId;
-    private string $secretKey;
+    private ?string $appId;
+    private ?string $secretKey;
 
     public function __construct()
     {
-        $this->baseUrl = config('magma.api.base_url');
+        $this->baseUrl = (string) config('magma.api.base_url');
         $this->appId = config('magma.api.app_id');
         $this->secretKey = config('magma.api.secret_key');
     }
@@ -49,16 +49,23 @@ class MagmaAuthService
     public function login(): ?string
     {
         try {
+            if (!$this->appId || !$this->secretKey) {
+                Log::warning('MAGMA Auth: App credentials are not configured');
+                return null;
+            }
+
             Log::info('MAGMA Auth: Attempting login', [
                 'app_id' => $this->appId,
                 'endpoint' => $this->baseUrl . '/api/login/stakeholder'
             ]);
 
+            $query = http_build_query([
+                'app_id' => $this->appId,
+                'secret_key' => $this->secretKey,
+            ]);
+
             $response = Http::timeout(10)
-                ->get($this->baseUrl . '/api/login/stakeholder', [
-                    'app_id' => $this->appId,
-                    'secret_key' => $this->secretKey,
-                ]);
+                ->post($this->baseUrl . '/api/login/stakeholder?' . $query);
 
             if ($response->successful()) {
                 $data = $response->json();

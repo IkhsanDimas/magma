@@ -69,6 +69,7 @@
         zonePgaDistance: document.getElementById("zonePgaDistance"),
         zoneRadius: document.getElementById("zoneRadius"),
         sectionMapsLink: document.getElementById("sectionMapsLink"),
+        mapLegendPga: document.getElementById("mapLegendPga"),
         actionsHeading: document.getElementById("actionsHeading"),
         activeActionList: document.getElementById("activeActionList"),
         sectionHistoryList: document.getElementById("sectionHistoryList"),
@@ -145,6 +146,16 @@
             Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
             Math.sin(dLon / 2) * Math.sin(dLon / 2);
         return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function hasCoordinates(point) {
+        return point &&
+            point.lat !== null &&
+            point.lat !== undefined &&
+            point.lon !== null &&
+            point.lon !== undefined &&
+            Number.isFinite(Number(point.lat)) &&
+            Number.isFinite(Number(point.lon));
     }
 
     function formatKm(km) {
@@ -480,17 +491,61 @@
      * Transform API data from Laravel backend to our data structure
      */
     function transformApiDataToSnapshot(apiVolcanoes) {
-        // Use rawSeed as template and merge with API data
         const snapshot = JSON.parse(JSON.stringify(rawSeed));
+        const volcanoes = apiVolcanoes
+            .filter((item) =>
+                item &&
+                item.ga_code &&
+                item.ga_nama_gapi &&
+                item.ga_lat_gapi !== null &&
+                item.ga_lat_gapi !== undefined &&
+                item.ga_lon_gapi !== null &&
+                item.ga_lon_gapi !== undefined &&
+                Number.isFinite(Number(item.ga_lat_gapi)) &&
+                Number.isFinite(Number(item.ga_lon_gapi))
+            )
+            .map((item) => {
+                const level = Math.min(4, Math.max(1, Number(item.ga_status) || 1));
+                const name = String(item.ga_nama_gapi).trim();
+                const normalizedName = name.toLowerCase().replace(/^gunung\s+/i, "").replace(/[^a-z0-9]/g, "");
+                const seedVolcano = rawSeed.volcanoes.find((volcano) =>
+                    volcano.name.toLowerCase().replace(/^gunung\s+/i, "").replace(/[^a-z0-9]/g, "") === normalizedName
+                );
 
-        // If API returns volcanoes, merge them
-        // For now, keep the seed structure but mark as API source
+                return {
+                    id: seedVolcano?.id || String(item.ga_code).toLowerCase(),
+                    code: String(item.ga_code),
+                    name: /^gunung\s/i.test(name) ? name : `Gunung ${name}`,
+                    province: item.ga_prov_gapi || "Provinsi tidak tersedia",
+                    elevationM: Number(item.ga_elev_gapi) || 0,
+                    lat: Number(item.ga_lat_gapi),
+                    lon: Number(item.ga_lon_gapi),
+                    currentLevel: level,
+                    hazardRadiusKm: null,
+                    hazardNote: "Informasi radius bahaya belum tersedia dari API.",
+                    visualActivity: "Data pengamatan visual belum tersedia.",
+                    seismicSummary: "Data kegempaan belum tersedia.",
+                    windDirection: "Belum tersedia",
+                    updatedAt: item.since?.date || null,
+                    pga: {
+                        name: "Informasi Pos PGA belum tersedia",
+                        address: "Data Pos PGA tidak disediakan oleh endpoint daftar gunungapi.",
+                        lat: null,
+                        lon: null,
+                        phone: "Belum tersedia"
+                    },
+                    history: []
+                };
+            });
+
+        if (volcanoes.length === 0) {
+            throw new Error("Respons API tidak berisi data gunungapi yang dapat ditampilkan");
+        }
+
+        snapshot.volcanoes = volcanoes;
         snapshot.source = "live_api";
         snapshot.sourceInfo.provider = "PVMBG / MAGMA Indonesia (Live API)";
         snapshot.lastFetch = new Date().toISOString();
-
-        // TODO: Map real API volcano data to our structure when API format is confirmed
-        // For hackathon demo, seed data structure is acceptable as fallback
 
         return snapshot;
     }
@@ -708,10 +763,11 @@
         const origin = state.userLocation || state.snapshot.residences[0];
         const nearest = findNearestVolcano(origin.lat, origin.lon);
         const pga = volcano.pga;
-
-        const distPga = haversineKm(origin.lat, origin.lon, pga.lat, pga.lon);
+        const hasPga = hasCoordinates(pga);
+        const hasHazardRadius = Number.isFinite(volcano.hazardRadiusKm);
+        const distPga = hasPga ? haversineKm(origin.lat, origin.lon, pga.lat, pga.lon) : null;
         const distSummit = haversineKm(origin.lat, origin.lon, volcano.lat, volcano.lon);
-        const inDanger = distSummit <= volcano.hazardRadiusKm;
+        const inDanger = hasHazardRadius && distSummit <= volcano.hazardRadiusKm;
 
         // Sinkronisasi level ke stage & efek kanvas + gambar erupsi bila tersedia
         el.appStage.setAttribute("data-level", String(volcano.currentLevel));
@@ -731,9 +787,11 @@
         el.statusLevelBadge.textContent = `LEVEL ${lvl.roman} · ${lvl.name.toUpperCase()}`;
 
         el.volcanoNameHeading.textContent = volcano.name.toUpperCase();
-        el.heroPgaDist.textContent = formatKm(distPga);
-        el.heroRadius.textContent = `${volcano.hazardRadiusKm} km`;
-        el.heroSafetyText.textContent = inDanger ? "dalam radius bahaya!" : "di luar zona bahaya";
+        el.heroPgaDist.textContent = hasPga ? formatKm(distPga) : "belum tersedia";
+        el.heroRadius.textContent = hasHazardRadius ? `${volcano.hazardRadiusKm} km` : "belum tersedia";
+        el.heroSafetyText.textContent = hasHazardRadius
+            ? (inDanger ? "dalam radius bahaya!" : "di luar zona bahaya")
+            : "radius bahaya belum tersedia";
         el.volcanoUpdatedAt.textContent = formatDateTimeId(volcano.updatedAt);
 
         el.cornerNearestText.textContent = `Terdekat: ${nearest.volcano.name} (${formatKm(nearest.distanceKm)}) · ${volcano.province}`;
@@ -745,18 +803,26 @@
         el.nearestDistanceBadge.textContent = formatKm(nearest.distanceKm);
 
         // Tab Pos Pengamatan
-        el.distanceToPga.textContent = formatKm(distPga);
+        el.distanceToPga.textContent = hasPga ? formatKm(distPga) : "Belum tersedia";
         el.distanceToSummit.textContent = formatKm(distSummit);
         el.pgaHeading.textContent = pga.name;
         el.pgaAddress.textContent = pga.address;
         el.pgaPhone.textContent = pga.phone;
-        el.zoneSafetyBadge.textContent = inDanger
-            ? `Di dalam radius bahaya (${volcano.hazardRadiusKm} km)!`
-            : "Di luar radius bahaya langsung";
+        el.zoneSafetyBadge.textContent = !hasHazardRadius
+            ? "Informasi radius bahaya belum tersedia"
+            : (inDanger
+                ? `Di dalam radius bahaya (${volcano.hazardRadiusKm} km)!`
+                : "Di luar radius bahaya langsung");
         el.zoneSafetyBadge.style.color = inDanger ? "#B91C1C" : "#3F6212";
-        el.pgaWindRadius.textContent = `${volcano.windDirection} · ${volcano.hazardRadiusKm} km`;
+        el.pgaWindRadius.textContent = hasHazardRadius
+            ? `${volcano.windDirection} · ${volcano.hazardRadiusKm} km`
+            : `${volcano.windDirection} · radius bahaya belum tersedia`;
         el.hazardNoteText.textContent = volcano.hazardNote;
-        el.mapsDirectionsLink.href = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lon}&destination=${pga.lat},${pga.lon}`;
+        el.mapsDirectionsLink.hidden = !hasPga;
+        el.mapsDirectionsLink.style.display = hasPga ? "" : "none";
+        if (hasPga) {
+            el.mapsDirectionsLink.href = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lon}&destination=${pga.lat},${pga.lon}`;
+        }
     }
 
     function renderTrend() {
@@ -1023,7 +1089,8 @@
         if (!el.zoneLeafletMap || typeof window.L === "undefined") return;
 
         const volcanoPoint = [volcano.lat, volcano.lon];
-        const pgaPoint = [volcano.pga.lat, volcano.pga.lon];
+        const hasPga = hasCoordinates(volcano.pga);
+        const pgaPoint = hasPga ? [volcano.pga.lat, volcano.pga.lon] : null;
         const userPoint = [origin.lat, origin.lon];
 
         if (!state.zoneMap) {
@@ -1054,27 +1121,34 @@
         };
 
         createMarker(volcanoPoint, "zone-marker--volcano", volcano.name, `${volcano.elevationM.toLocaleString("id-ID")} mdpl`);
-        createMarker(pgaPoint, "zone-marker--pga", volcano.pga.name, volcano.pga.address);
+        if (hasPga) {
+            createMarker(pgaPoint, "zone-marker--pga", volcano.pga.name, volcano.pga.address);
+        }
         createMarker(userPoint, "zone-marker--user", "Lokasi Anda", origin.name);
 
-        window.L.circle(volcanoPoint, {
-            radius: volcano.hazardRadiusKm * 1000,
-            color: "#D92D20",
-            weight: 3,
-            fillColor: "#D92D20",
-            fillOpacity: 0.10
-        }).addTo(state.zoneLayers);
+        if (Number.isFinite(volcano.hazardRadiusKm)) {
+            window.L.circle(volcanoPoint, {
+                radius: volcano.hazardRadiusKm * 1000,
+                color: "#D92D20",
+                weight: 3,
+                fillColor: "#D92D20",
+                fillOpacity: 0.10
+            }).addTo(state.zoneLayers);
 
-        window.L.circle(volcanoPoint, {
-            radius: volcano.hazardRadiusKm * 1000 * 2,
-            color: "#181713",
-            weight: 1,
-            dashArray: "7 7",
-            fill: false,
-            opacity: 0.38
-        }).addTo(state.zoneLayers);
+            window.L.circle(volcanoPoint, {
+                radius: volcano.hazardRadiusKm * 1000 * 2,
+                color: "#181713",
+                weight: 1,
+                dashArray: "7 7",
+                fill: false,
+                opacity: 0.38
+            }).addTo(state.zoneLayers);
+        }
 
-        window.L.polyline([userPoint, volcanoPoint, pgaPoint], {
+        const routePoints = hasPga
+            ? [userPoint, volcanoPoint, pgaPoint]
+            : [userPoint, volcanoPoint];
+        window.L.polyline(routePoints, {
             color: "#181713",
             weight: 2,
             opacity: 0.72,
@@ -1085,11 +1159,10 @@
             if (!state.zoneMap) return;
             state.zoneMap.invalidateSize();
             try {
-                state.zoneMap.fitBounds(window.L.latLngBounds([
-                    volcanoPoint,
-                    pgaPoint,
-                    userPoint
-                ]).pad(0.18), {
+                const boundsPoints = hasPga
+                    ? [volcanoPoint, pgaPoint, userPoint]
+                    : [volcanoPoint, userPoint];
+                state.zoneMap.fitBounds(window.L.latLngBounds(boundsPoints).pad(0.18), {
                     padding: [44, 44],
                     maxZoom: 11
                 });
@@ -1104,16 +1177,26 @@
         const lvl = state.snapshot.levels[volcano.currentLevel];
         const origin = state.userLocation || state.snapshot.residences[0];
         const pga = volcano.pga;
-        const distPga = haversineKm(origin.lat, origin.lon, pga.lat, pga.lon);
+        const hasPga = hasCoordinates(pga);
+        const hasHazardRadius = Number.isFinite(volcano.hazardRadiusKm);
+        const distPga = hasPga ? haversineKm(origin.lat, origin.lon, pga.lat, pga.lon) : null;
         const distSummit = haversineKm(origin.lat, origin.lon, volcano.lat, volcano.lon);
-        const inDanger = distSummit <= volcano.hazardRadiusKm;
-        const route = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lon}&destination=${pga.lat},${pga.lon}`;
+        const inDanger = hasHazardRadius && distSummit <= volcano.hazardRadiusKm;
+        const route = hasPga
+            ? `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lon}&destination=${pga.lat},${pga.lon}`
+            : "#";
 
         el.bandVolcanoName.textContent = volcano.name;
         el.bandStatusLevel.textContent = `Level ${lvl.roman} · ${lvl.name}`;
-        el.bandRadius.textContent = `${volcano.hazardRadiusKm} km`;
+        el.bandRadius.textContent = hasHazardRadius ? `${volcano.hazardRadiusKm} km` : "Belum tersedia";
         el.bandWind.textContent = volcano.windDirection;
         el.bandUpdated.textContent = formatDateTimeId(volcano.updatedAt);
+        el.zoneLeafletMap.parentElement.setAttribute(
+            "aria-label",
+            hasPga
+                ? "Peta lokasi gunung, Pos PGA, dan lokasi pengguna"
+                : "Peta lokasi gunung dan pengguna; informasi Pos PGA belum tersedia"
+        );
         renderZoneLeafletMap(volcano, origin);
 
         if (el.mapVolcanoName) el.mapVolcanoName.textContent = volcano.name.replace("Gunung ", "");
@@ -1125,15 +1208,21 @@
         if (el.radarUserName) el.radarUserName.textContent = origin.name.split("(")[0].trim().toUpperCase();
         if (el.radarWind) el.radarWind.textContent = volcano.windDirection;
 
-        el.zoneStatusPill.textContent = inDanger ? "Dalam zona bahaya" : "Di luar zona bahaya";
+        el.zoneStatusPill.textContent = !hasHazardRadius
+            ? "Radius bahaya belum tersedia"
+            : (inDanger ? "Dalam zona bahaya" : "Di luar zona bahaya");
         el.zoneStatusPill.className = `zone-status${inDanger ? " is-danger" : ""}`;
-        el.zoneSummaryText.textContent = inDanger
-            ? `Lokasi Anda masuk radius ${volcano.hazardRadiusKm} km. Ikuti arahan resmi dan segera arahkan diri ke jalur evakuasi terdekat.`
-            : `Lokasi Anda masih berada di luar radius ${volcano.hazardRadiusKm} km. Tetap pantau pembaruan status dan arah angin.`;
+        el.zoneSummaryText.textContent = !hasHazardRadius
+            ? "Informasi radius bahaya belum tersedia dari API. Ikuti arahan resmi PVMBG."
+            : (inDanger
+                ? `Lokasi Anda masuk radius ${volcano.hazardRadiusKm} km. Ikuti arahan resmi dan segera arahkan diri ke jalur evakuasi terdekat.`
+                : `Lokasi Anda masih berada di luar radius ${volcano.hazardRadiusKm} km. Tetap pantau pembaruan status dan arah angin.`);
         el.zoneSummitDistance.textContent = formatKm(distSummit);
-        el.zonePgaDistance.textContent = formatKm(distPga);
-        el.zoneRadius.textContent = `${volcano.hazardRadiusKm} km`;
+        el.zonePgaDistance.textContent = hasPga ? formatKm(distPga) : "Belum tersedia";
+        el.zoneRadius.textContent = hasHazardRadius ? `${volcano.hazardRadiusKm} km` : "Belum tersedia";
         el.sectionMapsLink.href = route;
+        el.sectionMapsLink.style.display = hasPga ? "" : "none";
+        el.mapLegendPga.style.display = hasPga ? "" : "none";
 
         el.actionsHeading.textContent = `${lvl.name}: tindakan prioritas`;
         el.activeActionList.innerHTML = "";
@@ -1164,7 +1253,8 @@
 
         el.contactPgaName.textContent = pga.name;
         el.contactPgaPhone.textContent = pga.phone;
-        el.contactMapsLink.href = route;
+        el.contactMapsLink.hidden = !hasPga;
+        if (hasPga) el.contactMapsLink.href = route;
     }
 
     function renderAll() {
@@ -1183,7 +1273,7 @@
         img.onload = () => {
             state.eruptingImageReady = true;
             el.volcanoBackdropActive.src = "assets/volcano-erupting.jpg";
-            renderHeroAndPga();
+            if (state.snapshot) renderHeroAndPga();
         };
         img.onerror = () => {
             state.eruptingImageReady = false;

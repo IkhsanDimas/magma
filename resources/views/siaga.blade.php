@@ -66,8 +66,8 @@
             <h1 id="volcanoNameHeading" class="hero-title">GUNUNG MERAPI</h1>
 
             <p id="heroLeadText" class="hero-subtitle">
-                Jarak ke Pos PGA Kaliurang <strong id="heroPgaDist">-</strong> · Radius bahaya <strong id="heroRadius">-</strong> (<span id="heroSafetyText">di luar zona bahaya</span>).
-                <span class="hero-updated">Pembaruan: <strong id="volcanoUpdatedAt">-</strong></span>
+                Jarak ke Pos PGA <strong id="heroPgaDist">-</strong> · Radius bahaya <strong id="heroRadius">-</strong> (<span id="heroSafetyText">di luar zona bahaya</span>).
+                <span class="hero-updated">Status sejak: <strong id="volcanoUpdatedAt">-</strong></span>
             </p>
 
             <div class="hero-cta-row">
@@ -106,7 +106,7 @@
                     <strong id="bandWind">-</strong>
                 </div>
                 <div class="status-metric">
-                    <span>Pembaruan</span>
+                    <span>Status sejak</span>
                     <strong id="bandUpdated">-</strong>
                 </div>
             </div>
@@ -127,7 +127,7 @@
                     <div id="zoneLeafletMap"></div>
                     <div class="map-legend">
                         <span><i class="map-legend__dot map-legend__dot--volcano"></i>Puncak</span>
-                        <span><i class="map-legend__dot map-legend__dot--pga"></i>Pos PGA</span>
+                        <span id="mapLegendPga"><i class="map-legend__dot map-legend__dot--pga"></i>Pos PGA</span>
                         <span><i class="map-legend__dot map-legend__dot--user"></i>Lokasi Anda</span>
                     </div>
                 </div>
