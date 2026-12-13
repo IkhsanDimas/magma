@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Direct Test - Kit Icons</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f5f5f5; }
+        .test-card { margin: 15px; padding: 15px; background: white; border: 2px solid #ddd; border-radius: 8px; }
+        .test-card h3 { margin: 0 0 10px 0; color: #333; }
+        .test-card img { width: 80px; height: 80px; object-fit: cover; border: 3px solid #B91C1C; border-radius: 6px; }
+        .test-card .path { font-size: 12px; color: #666; word-break: break-all; margin-top: 8px; }
+        .success { border-color: #22c55e !important; }
+        .failed { border-color: #ef4444 !important; background: #fee !important; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Direct Test - Kit Icons Loading</h1>
+    <p><strong>Jika gambar muncul dengan border merah, berarti file OK!</strong></p>
+    <p><strong>Jika gambar tidak muncul / broken image, berarti path atau file bermasalah!</strong></p>
+    <hr>
+    
+    <div class="test-card">
+        <h3>1. Masker N95</h3>
+        <img src="/assets/guidance/icons/kit-1-masker.jpg" alt="Kit 1" onload="this.classList.add('success')" onerror="this.classList.add('failed');this.alt='FAILED'">
+        <div class="path">Path: /assets/guidance/icons/kit-1-masker.jpg</div>
+    </div>
+    
+    <div class="test-card">
+        <h3>2. Dokumen Penting</h3>
+        <img src="/assets/guidance/icons/kit-2-dokumen.jpg" alt="Kit 2" onload="this.classList.add('success')" onerror="this.classList.add('failed');this.alt='FAILED'">
+        <div class="path">Path: /assets/guidance/icons/kit-2-dokumen.jpg</div>
+    </div>
+    
+    <div class="test-card">
+        <h3>3. Air & Makanan</h3>
+        <img src="/assets/guidance/icons/kit-3-air-makanan.jpg" alt="Kit 3" onload="this.classList.add('success')" onerror="this.classList.add('failed');this.alt='FAILED'">
+        <div class="path">Path: /assets/guidance/icons/kit-3-air-makanan.jpg</div>
+    </div>
+    
+    <div class="test-card">
+        <h3>4. Kotak P3K</h3>
+        <img src="/assets/guidance/icons/kit-4-p3k.jpg" alt="Kit 4" onload="this.classList.add('success')" onerror="this.classList.add('failed');this.alt='FAILED'">
+        <div class="path">Path: /assets/guidance/icons/kit-4-p3k.jpg</div>
+    </div>
+    
+    <div class="test-card">
+        <h3>5. Senter & Baterai</h3>
+        <img src="/assets/guidance/icons/kit-5-senter.jpg" alt="Kit 5" onload="this.classList.add('success')" onerror="this.classList.add('failed');this.alt='FAILED'">
+        <div class="path">Path: /assets/guidance/icons/kit-5-senter.jpg</div>
+    </div>
+    
+    <hr>
+    <h2>📋 Instruksi:</h2>
+    <ol>
+        <li><strong>Buka file ini di browser</strong></li>
+        <li>Lihat apakah 5 gambar muncul</li>
+        <li>Jika <strong>SEMUA muncul</strong>: Masalah di JavaScript rendering</li>
+        <li>Jika <strong>TIDAK muncul</strong>: Masalah di path atau Laravel routing</li>
+    </ol>
+</body>
+</html>

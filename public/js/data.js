@@ -1,15 +1,29 @@
 /**
- * Siaga Magma — Dataset Awal & Referensi Lokal (Mock / Seed Data)
- * Catatan Integrasi Laravel + Supabase:
- * Pada fase backend, data ini akan diambil melalui endpoint Laravel (/api/volcanoes)
- * atau langsung melalui Supabase REST/Realtime API, lalu disimpan otomatis ke
- * localStorage sebagai cadangan darurat (emergency cache) jika sumber data bermasalah.
+ * Siaga Magma — Dataset Seed Data (FALLBACK ONLY)
+ * 
+ * ⚠️ IMPORTANT FOR MAGMA API HACKATHON 2026:
+ * This file contains SEED DATA for development and emergency fallback ONLY.
+ * 
+ * PRIMARY DATA SOURCE: MAGMA API via Laravel backend (/api/volcanoes)
+ * 
+ * Data Flow Priority:
+ * 1. LIVE API: Laravel backend → MAGMA API (required by hackathon)
+ * 2. CACHE: Browser localStorage (5-minute cache)
+ * 3. FALLBACK: This seed data (acceptable as last resort)
+ * 
+ * This seed data is used ONLY when:
+ * - API is unreachable during development
+ * - Emergency fallback when all API sources fail
+ * - Initial page load while API is being fetched
+ * 
+ * Integration: api-integration.js → app.js → this file (fallback)
  */
 
 window.SIAGA_MAGMA_DATA = {
     sourceInfo: {
-        provider: "PVMBG / MAGMA Indonesia (Sinkronisasi Supabase)",
-        syncIntervalMinutes: 10
+        provider: "PVMBG / MAGMA Indonesia (Seed Data - Fallback Only)",
+        syncIntervalMinutes: 10,
+        note: "This is fallback seed data. Real data comes from MAGMA API."
     },
 
     // Daftar Level Status Gunung Api di Indonesia (Resmi PVMBG)
@@ -238,12 +252,48 @@ window.SIAGA_MAGMA_DATA = {
 
     // Daftar Tas Siaga (Checklist Interaktif Warga)
     emergencyKit: [
-        { id: "kit-masker", label: "Masker N95 / medis & kacamata pelindung debu abu" },
-        { id: "kit-dokumen", label: "Dokumen penting (KTP, KK, akta, ijazah) dalam plastik kedap air" },
-        { id: "kit-air", label: "Air minum kemasan & makanan siap santap minimal untuk 3 hari" },
-        { id: "kit-p3k", label: "Kotak P3K & obat-obatan rutin keluarga" },
-        { id: "kit-senter", label: "Senter, baterai cadangan, dan power bank terisi penuh" },
-        { id: "kit-uang", label: "Uang tunai secukupnya & pakaian ganti hangat" }
+        {
+            id: "kit-masker",
+            title: "Masker N95 & Pelindung Pernapasan",
+            description: "Abu vulkanik mengandung partikel silika tajam yang berbahaya bagi paru-paru. Masker N95/P2 dapat menyaring 95% partikel halus. Kacamata pelindung mencegah iritasi mata akibat debu abu.",
+            icon: "kit-1-masker.jpg",
+            priority: "Sangat Penting"
+        },
+        {
+            id: "kit-dokumen",
+            title: "Dokumen Penting dalam Plastik Kedap Air",
+            description: "KTP, KK, akta kelahiran, ijazah, sertifikat tanah, dan buku tabungan perlu diamankan dalam plastik/tas kedap air. Dokumen ini penting untuk akses bantuan pemerintah, klaim asuransi, dan identifikasi di pengungsian.",
+            icon: "kit-2-dokumen.jpg",
+            priority: "Sangat Penting"
+        },
+        {
+            id: "kit-air",
+            title: "Air & Makanan Darurat (3 Hari)",
+            description: "Siapkan 2 liter air per orang per hari dan makanan tahan lama (mie instan, biskuit kaleng, susu UHT). Saat erupsi, distribusi logistik terhambat abu dan jalur terputus. Minimal 3 hari persediaan untuk bertahan mandiri.",
+            icon: "kit-3-air-makanan.jpg",
+            priority: "Sangat Penting"
+        },
+        {
+            id: "kit-p3k",
+            title: "Kotak P3K & Obat Rutin Keluarga",
+            description: "Perban, antiseptik, obat diare, obat demam, inhaler (jika ada asma), dan obat resep rutin keluarga (diabetes, hipertensi). Abu vulkanik dapat memicu gangguan pernapasan dan pencernaan. P3K membantu tangani luka ringan saat evakuasi.",
+            icon: "kit-4-p3k.jpg",
+            priority: "Penting"
+        },
+        {
+            id: "kit-senter",
+            title: "Senter, Baterai & Power Bank",
+            description: "Erupsi sering terjadi malam hari atau menyebabkan gelap gulita akibat abu tebal. Senter/lampu kepala dan power bank terisi penuh penting untuk komunikasi darurat, navigasi evakuasi, dan akses informasi melalui HP.",
+            icon: "kit-5-senter.jpg",
+            priority: "Penting"
+        },
+        {
+            id: "kit-uang",
+            title: "Uang Tunai & Pakaian Ganti Hangat",
+            description: "ATM dan mesin EDC sering tidak berfungsi saat bencana. Uang tunai secukupnya (Rp 500rb-1jt) untuk kebutuhan mendesak. Pakaian lengan panjang, jaket, dan celana panjang melindungi kulit dari abu panas dan cuaca dingin di pengungsian.",
+            icon: "kit-5-senter.jpg",
+            priority: "Penting"
+        }
     ],
 
     // Daftar Wilayah / Tempat Tinggal Umum (Memudahkan warga memilih lokasi tanpa GPS)

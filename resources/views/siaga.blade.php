@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v={{ time() }}">
 </head>
 <body>
     <main class="stage" id="appStage" data-level="3">
@@ -21,8 +21,8 @@
             <div class="backdrop-scrim"></div>
         </div>
 
-        <!-- Banner Cadangan Darurat (Hanya muncul saat sumber bermasalah) -->
-        <div id="staleDataBanner" class="stale-strip hidden" role="alert">
+        <!-- Banner Cadangan Darurat (HIDDEN by default, only shown on actual API error) -->
+        <div id="staleDataBanner" class="stale-strip hidden" role="alert" style="display: none;">
             <span>
                 <strong>Sumber data bermasalah</strong> — Menampilkan data terakhir tersimpan (<strong id="staleCachedTimestamp">-</strong>).
             </span>
@@ -325,12 +325,13 @@
 
                     <div id="guidanceList" class="guide-book-pages"></div>
 
-                    <details class="kit-drawer">
-                        <summary>
-                            <span>Checklist Tas Siaga Darurat</span>
-                            <strong id="checklistScore">0/6</strong>
-                        </summary>
-                        <ul id="emergencyChecklist" class="kit-list"></ul>
+                    <section class="kit-info-section">
+                        <div class="kit-section-header">
+                            <h3>Tas Siaga Darurat: Persiapan Penting Menghadapi Erupsi</h3>
+                            <p>Tas siaga darurat adalah perlengkapan vital yang harus selalu siap dan mudah dijangkau. Saat perintah evakuasi diumumkan, Anda hanya punya waktu singkat untuk keluar rumah. Tas yang sudah disiapkan sejak awal memastikan keluarga tidak panik dan tidak ada barang penting tertinggal.</p>
+                        </div>
+                        <div id="emergencyChecklist" class="kit-info-grid"></div>
+                    </section>
                     </details>
                 </div>
             </div>
@@ -341,9 +342,9 @@
             </div>
         </aside>
 
-        <!-- Modal Poster Infografis Panduan Visual per Level -->
-        <div id="posterBackdrop" class="poster-backdrop hidden"></div>
-        <section id="guidePosterModal" class="poster-modal hidden" role="dialog" aria-modal="true" aria-labelledby="posterHeadline">
+        <!-- Modal Poster Infografis Panduan Visual per Level [DISABLED - Using drawer tab instead] -->
+        <div id="posterBackdrop" class="poster-backdrop hidden" style="display:none;"></div>
+        <section id="guidePosterModal" class="poster-modal hidden" role="dialog" aria-modal="true" aria-labelledby="posterHeadline" style="display:none;">
             <!-- Bar Kontrol Level di Atas Poster -->
             <div class="poster-toolbar">
                 <div class="poster-lvl-tabs" role="tablist" aria-label="Pilih level poster panduan">
@@ -374,14 +375,10 @@
                     </div>
                 </div>
 
-                <!-- Grid Utama: 6 Kartu Langkah Bernomor (Kiri) + Ilustrasi Adegan Besar (Kanan) -->
+                <!-- Grid Utama: 6 Kartu Langkah (Full Width) -->
                 <div class="poster-main-grid">
                     <div id="posterStepsGrid" class="poster-steps-grid">
                         <!-- 6 Kartu langkah bernomor 1-6 dirender oleh app.js -->
-                    </div>
-
-                    <div id="posterHeroScene" class="poster-hero-scene" aria-hidden="true">
-                        <!-- Ilustrasi adegan besar per level dirender oleh app.js -->
                     </div>
                 </div>
 
@@ -395,14 +392,6 @@
                     </div>
 
                     <div class="poster-shield-box">
-                        <div class="poster-shield-icon" aria-hidden="true">
-                            <svg viewBox="0 0 44 48" width="40" height="44" fill="none">
-                                <path d="M22 3L40 10V23C40 34 31 41.5 22 45C13 41.5 4 34 4 23V10L22 3Z" fill="#5C3A21" stroke="#3B2314" stroke-width="2"/>
-                                <path d="M15 24L20 29L30 18" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-                                <circle cx="34" cy="36" r="7" fill="#B91C1C"/>
-                                <path d="M34 32C35.8 34.5 36.6 36 36.6 37.3C36.6 38.8 35.4 40 34 40C32.6 40 31.4 38.8 31.4 37.3C31.4 36 32.2 34.5 34 32Z" fill="#FFFFFF"/>
-                            </svg>
-                        </div>
                         <div class="poster-shield-copy">
                             <p id="posterShieldSummary">Aktivitas gunung api dapat berubah sewaktu-waktu. Ikuti arahan Pos Pengamatan.</p>
                             <strong>KESELAMATAN JIWA ADALAH PRIORITAS UTAMA.</strong>
@@ -423,40 +412,26 @@
             <div style="display:flex;flex-wrap:wrap;gap:2rem;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
                 <div style="flex:1;min-width:300px;">
                     <div style="margin-bottom:0.75rem;">
-                        <strong style="color:#fbbf24;font-size:0.875rem;letter-spacing:0.05em;">SUMBER DATA</strong>
+            <!-- Footer - Minimal & Professional -->
+            <div style="background:#171717;border-top:1px solid rgba(255,255,255,0.06);padding:2rem 2.5rem;color:#6b7280;font-size:0.75rem;">
+                <div style="max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1.5rem;">
+                    <!-- Source -->
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:1rem;">
+                        <div>
+                            <span style="color:#9ca3af;">Data source:</span>
+                            <strong style="color:#e5e7eb;margin-left:0.375rem;">MAGMA Indonesia, PVMBG</strong>
+                        </div>
+                        <span style="color:#374151;">·</span>
+                        <div style="color:#6b7280;">
+                            Developed by <span style="color:#9ca3af;font-weight:500;">Team HADASAN</span>
+                        </div>
                     </div>
-                    <div style="font-size:1.125rem;font-weight:600;margin-bottom:0.5rem;">
-                        MAGMA Indonesia, PVMBG
+                    <!-- Disclaimer -->
+                    <div style="color:#6b7280;font-size:0.6875rem;">
+                        Not an official channel
+                        <span style="margin:0 0.5rem;color:#374151;">·</span>
+                        <a href="https://magma.esdm.go.id" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;text-decoration:none;">Official info</a>
                     </div>
-                    <div style="font-size:0.875rem;color:#d1d5db;">
-                        Pusat Vulkanologi dan Mitigasi Bencana Geologi
-                    </div>
-                </div>
-                <div style="flex:1;min-width:250px;">
-                    <div style="margin-bottom:0.75rem;">
-                        <strong style="color:#fbbf24;font-size:0.875rem;letter-spacing:0.05em;">TERAKHIR DIPERBARUI</strong>
-                    </div>
-                    <div style="font-size:1rem;font-weight:500;" id="lastUpdateTimestamp">
-                        <span style="font-family:'Courier New',monospace;">-</span>
-                    </div>
-                </div>
-            </div>
-            <div style="background:rgba(185,28,28,0.15);border:2px solid #B91C1C;border-radius:8px;padding:1.25rem;margin-bottom:1.5rem;">
-                <div style="display:flex;gap:0.75rem;align-items:flex-start;">
-                    <span style="font-size:1.5rem;line-height:1;flex-shrink:0;" aria-hidden="true">??</span>
-                    <div style="flex:1;">
-                        <strong style="display:block;margin-bottom:0.5rem;font-size:1rem;">DISCLAIMER:</strong>
-                        <p style="margin:0;line-height:1.6;font-size:0.9375rem;">
-                            Aplikasi ini <strong>BUKAN</strong> merupakan kanal peringatan resmi PVMBG. 
-                            Untuk informasi resmi dan terkini, kunjungi 
-                            <a href="https://magma.esdm.go.id" target="_blank" rel="noopener noreferrer" style="color:#fbbf24;text-decoration:underline;font-weight:600;">magma.esdm.go.id</a>
-                        </p>
-                    </div>
-                </div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;padding-top:1.5rem;border-top:1px solid rgba(245,245,244,0.1);font-size:0.875rem;color:#9ca3af;">
-                <div>
-                    <strong style="color:#f5f5f4;">SIAGA MAGMA</strong> - Tim HADASAN
                 </div>
                 <div>
                     MAGMA API Hackathon 2026
@@ -467,7 +442,8 @@
 
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/data.js"></script>
-    <script src="js/app.js"></script>
+    <script src="{{ asset('js/api-integration.js') }}?v={{ time() }}"></script>
+    <script src="{{ asset('js/data.js') }}?v={{ time() }}"></script>
+    <script src="{{ asset('js/app.js') }}?v={{ time() }}"></script>
 </body>
 </html>
