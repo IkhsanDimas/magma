@@ -8,16 +8,8 @@
     },
     "routes": [
         {
-            "src": "/build/(.*)",
-            "dest": "/public/build/$1"
-        },
-        {
-            "src": "/(css|js|images|img|fonts|assets|storage)/(.*)",
-            "dest": "/public/$1/$2"
-        },
-        {
-            "src": "/(.*\\.(css|js|jpg|jpeg|png|gif|svg|ico|webp|woff|woff2|ttf|eot))",
-            "dest": "/public/$1"
+            "src": "/(css|js|assets|build|images|img|fonts|storage)/(.*)",
+            "dest": "/$1/$2"
         },
         {
             "src": "/(.*)",
