@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Log;
 
 class MagmaApiService
 {
-    private const CACHE_TTL = 3600; // 1 hour cache for API responses
-    private const REQUEST_TIMEOUT = 10; // 10 seconds timeout
+    private const CACHE_TTL = 3600; // 1 hour for detail and report responses
+    private const REQUEST_TIMEOUT = 30; // 30 seconds timeout for slower MAGMA responses
     private const MIN_REQUEST_INTERVAL = 3; // Minimum 3 seconds between requests (compliance)
     
     private MagmaAuthService $authService;
@@ -36,11 +36,17 @@ class MagmaApiService
         // CORRECT ENDPOINT from MAGMA API documentation
         $endpoint = '/api/v2/volcano/list';
         $cacheKey = 'magma_volcanoes';
+
+        $cachedData = Cache::get($cacheKey);
+        if ($cachedData !== null) {
+            Log::info('MAGMA API: Using cached data for volcanoes');
+            return $cachedData;
+        }
         
         // Try live API first
         $liveData = $this->fetchFromApi($endpoint);
         if ($liveData !== null) {
-            Cache::put($cacheKey, $liveData, self::CACHE_TTL);
+            Cache::put($cacheKey, $liveData, (int) config('magma.cache.data_ttl', self::CACHE_TTL));
             $this->syncVolcanoesToDatabase($liveData);
             return $liveData;
         }
@@ -183,31 +189,50 @@ class MagmaApiService
     private function syncVolcanoesToDatabase(array $volcanoes): void
     {
         try {
+            $now = now()->toDateTimeString();
+            $rows = [];
+
             foreach ($volcanoes as $volcanoData) {
-                // MAGMA API v2 field mapping
-                // ga_code → code, ga_nama_gapi → name, ga_status → current_level, etc.
-                Volcano::updateOrCreate(
-                    ['code' => $volcanoData['ga_code'] ?? null],
-                    [
-                        'name' => $volcanoData['ga_nama_gapi'] ?? 'Unknown',
-                        'province' => $volcanoData['ga_prov_gapi'] ?? null,
-                        'regency' => $volcanoData['ga_kab_kopi'] ?? null,
-                        'latitude' => $volcanoData['ga_lat_gapi'] ?? null,
-                        'longitude' => $volcanoData['ga_lon_gapi'] ?? null,
-                        'elevation_m' => $volcanoData['ga_elev_gapi'] ?? null,
-                        'current_level' => $volcanoData['ga_status'] ?? 1,
-                        'level_name' => $this->mapLevelToName($volcanoData['ga_status'] ?? 1),
-                        'level_since' => null, // Not provided by this endpoint
-                        'latest_summary' => null, // Not provided by this endpoint
-                        'pos_pga_name' => null, // Not provided by this endpoint
-                        'pos_pga_contact' => null, // Not provided by this endpoint
-                        'metadata' => $volcanoData,
-                        'last_synced_at' => now(),
-                    ]
-                );
+                $code = $volcanoData['ga_code'] ?? null;
+                if (!$code) {
+                    continue;
+                }
+
+                $level = (int) ($volcanoData['ga_status'] ?? 1);
+                $rows[] = [
+                    'code' => $code,
+                    'name' => $volcanoData['ga_nama_gapi'] ?? 'Unknown',
+                    'province' => $volcanoData['ga_prov_gapi'] ?? null,
+                    'regency' => $volcanoData['ga_kab_gapi'] ?? $volcanoData['ga_kab_kopi'] ?? null,
+                    'latitude' => $volcanoData['ga_lat_gapi'] ?? null,
+                    'longitude' => $volcanoData['ga_lon_gapi'] ?? null,
+                    'elevation_m' => $volcanoData['ga_elev_gapi'] ?? null,
+                    'current_level' => $level,
+                    'level_name' => $this->mapLevelToName($level),
+                    'metadata' => json_encode($volcanoData, JSON_THROW_ON_ERROR),
+                    'last_synced_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            if ($rows !== []) {
+                Volcano::upsert($rows, ['code'], [
+                    'name',
+                    'province',
+                    'regency',
+                    'latitude',
+                    'longitude',
+                    'elevation_m',
+                    'current_level',
+                    'level_name',
+                    'metadata',
+                    'last_synced_at',
+                    'updated_at',
+                ]);
             }
             
-            Log::info('MAGMA API: Synced ' . count($volcanoes) . ' volcanoes to database');
+            Log::info('MAGMA API: Synced ' . count($rows) . ' volcanoes to database');
         } catch (\Exception $e) {
             Log::error('MAGMA API: Failed to sync volcanoes to database', [
                 'error' => $e->getMessage()
@@ -347,10 +372,11 @@ class MagmaApiService
             SyncLog::create([
                 'endpoint' => $endpoint,
                 'status' => $status,
-                'response_time' => $responseTime,
+                'records_fetched' => $recordsSynced,
+                'records_updated' => $recordsSynced,
                 'error_message' => $errorMessage,
-                'records_synced' => $recordsSynced,
-                'synced_at' => now(),
+                'response_time_ms' => $responseTime,
+                'data_source' => 'live',
             ]);
         } catch (\Exception $e) {
             Log::error('MAGMA API: Failed to log sync operation', [

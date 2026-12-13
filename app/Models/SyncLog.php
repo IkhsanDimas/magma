@@ -9,16 +9,17 @@ class SyncLog extends Model
     protected $fillable = [
         'endpoint',
         'status',
-        'response_time',
+        'records_fetched',
+        'records_updated',
         'error_message',
-        'records_synced',
-        'synced_at',
+        'response_time_ms',
+        'data_source',
     ];
 
     protected $casts = [
-        'response_time' => 'integer',
-        'records_synced' => 'integer',
-        'synced_at' => 'datetime',
+        'records_fetched' => 'integer',
+        'records_updated' => 'integer',
+        'response_time_ms' => 'integer',
     ];
 
     /**
@@ -42,7 +43,7 @@ class SyncLog extends Model
      */
     public function scopeRecent($query)
     {
-        return $query->where('synced_at', '>=', now()->subDay());
+        return $query->where('created_at', '>=', now()->subDay());
     }
 
     /**
@@ -66,7 +67,7 @@ class SyncLog extends Model
      */
     public function getFormattedResponseTimeAttribute(): string
     {
-        return $this->response_time . 'ms';
+        return $this->response_time_ms . 'ms';
     }
 
     /**
