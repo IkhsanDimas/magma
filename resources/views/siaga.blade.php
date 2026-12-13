@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="css/styles.css?v={{ time() }}">
+    <link rel="stylesheet" href="/css/styles.css?v={{ time() }}">
 </head>
 <body>
     <main class="stage" id="appStage" data-level="3">
         <!-- Latar Belakang Gunung Api Realistis + Efek Dinamis -->
         <div class="backdrop-wrap" aria-hidden="true">
-            <img id="volcanoBackdropCalm" class="backdrop-img is-visible" src="assets/volcano-calm.jpg" alt="">
-            <img id="volcanoBackdropActive" class="backdrop-img" src="assets/volcano-calm.jpg" alt="">
+            <img id="volcanoBackdropCalm" class="backdrop-img is-visible" src="/assets/volcano-calm.jpg" alt="">
+            <img id="volcanoBackdropActive" class="backdrop-img" src="/assets/volcano-calm.jpg" alt="">
             <div class="backdrop-tint"></div>
             <canvas id="volcanoFxCanvas" class="fx-canvas"></canvas>
             <div class="backdrop-scrim"></div>
@@ -442,8 +442,8 @@
 
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="{{ asset('js/api-integration.js') }}?v={{ time() }}"></script>
-    <script src="{{ asset('js/data.js') }}?v={{ time() }}"></script>
-    <script src="{{ asset('js/app.js') }}?v={{ time() }}"></script>
+    <script src="/js/api-integration.js?v={{ time() }}"></script>
+    <script src="/js/data.js?v={{ time() }}"></script>
+    <script src="/js/app.js?v={{ time() }}"></script>
 </body>
 </html>
